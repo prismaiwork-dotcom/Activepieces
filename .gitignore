@@ -66,7 +66,7 @@ scratch.md
 # environment variables
 .env
 
-.cursor/rules/nx-rules.mdc
+.cursor/
 .github/instructions/nx.instructions.md
 
 # Playwright

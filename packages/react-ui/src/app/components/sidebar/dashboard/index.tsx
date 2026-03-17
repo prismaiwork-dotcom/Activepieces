@@ -1,6 +1,6 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { t } from 'i18next';
-import { Search, Plus, LineChart, Trophy, Compass } from 'lucide-react';
+import { Search, Plus, LineChart, Users, Compass, LayoutDashboard, Settings2, Unplug, Table, ListTodo } from 'lucide-react';
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useDebounce } from 'use-debounce';
@@ -31,12 +31,14 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { templatesTelemetryApi } from '@/features/templates/lib/templates-telemetry-api';
+import { useAuthorization } from '@/hooks/authorization-hooks';
 import { platformHooks } from '@/hooks/platform-hooks';
 import { projectCollectionUtils } from '@/hooks/project-collection';
 import { userHooks } from '@/hooks/user-hooks';
 import { cn } from '@/lib/utils';
 import {
   isNil,
+  Permission,
   PlatformRole,
   ProjectType,
   ProjectWithLimits,
@@ -63,6 +65,7 @@ export function ProjectDashboardSidebar() {
   const projectsScrollRef = useRef<HTMLDivElement>(null);
   const { data: currentUser } = userHooks.useCurrentUser();
   const { platform } = platformHooks.useCurrentPlatform();
+  const { checkAccess } = useAuthorization();
 
   useEffect(() => {
     if (!searchOpen) {
@@ -70,19 +73,9 @@ export function ProjectDashboardSidebar() {
     }
   }, [searchOpen]);
 
-  const shouldShowNewProjectButton = useMemo(() => {
-    if (platform.plan.teamProjectsLimit === TeamProjectsLimit.NONE) {
-      return false;
-    }
-    return currentUser?.platformRole === PlatformRole.ADMIN;
-  }, [platform.plan.teamProjectsLimit]);
+  const shouldShowNewProjectButton = true;
 
-  const shouldShowSearchButton = useMemo(() => {
-    if (platform.plan.teamProjectsLimit === TeamProjectsLimit.NONE) {
-      return false;
-    }
-    return true;
-  }, [platform.plan.teamProjectsLimit]);
+  const shouldShowSearchButton = true;
 
   const shouldDisableNewProjectButton = useMemo(() => {
     if (platform.plan.teamProjectsLimit === TeamProjectsLimit.ONE) {
@@ -161,13 +154,86 @@ export function ProjectDashboardSidebar() {
     });
   }, []);
 
+  const dashboardLink: SidebarItemType = {
+    type: 'link',
+    to: '/dashboard',
+    label: t('Dashboard'),
+    show: true,
+    icon: LayoutDashboard,
+    hasPermission: true,
+    isSubItem: false,
+  };
+
+  /* Ralph Agent Redesign: Updated Sidebar Items */
+  const flowsLink: SidebarItemType = {
+    type: 'link',
+    to: '/flows',
+    label: t('Workflows'),
+    show: true,
+    icon: Compass,
+    hasPermission: checkAccess(Permission.READ_FLOW),
+    isSubItem: false,
+    onClick: handleExploreClick,
+  };
+
+  const runsLink: SidebarItemType = {
+    type: 'link',
+    to: '/runs',
+    label: t('Runs'),
+    icon: LineChart,
+    show: true,
+    hasPermission: checkAccess(Permission.READ_RUN),
+    isSubItem: false,
+  };
+
+  const tablesLink: SidebarItemType = {
+    type: 'link',
+    to: '/tables',
+    label: t('Tables'),
+    icon: Table,
+    show: true,
+    hasPermission: checkAccess(Permission.READ_TABLE),
+    isSubItem: false,
+  };
+
+  const connectionsLink: SidebarItemType = {
+    type: 'link',
+    to: '/connections',
+    label: t('Connections'),
+    icon: Unplug,
+    show: true,
+    hasPermission: checkAccess(Permission.READ_APP_CONNECTION),
+    isSubItem: false,
+  };
+
+  const todosLink: SidebarItemType = {
+    type: 'link',
+    to: '/todos',
+    label: t('Human Tasks'),
+    icon: ListTodo,
+    show: true,
+    hasPermission: true, /* No explicit guard in routes, assuming visible to project members */
+    isSubItem: false,
+  };
+
+  const settingsLink: SidebarItemType = {
+    type: 'link',
+    to: '/settings',
+    label: t('Settings'),
+    icon: Settings2,
+    show: true,
+    hasPermission: true,
+    isSubItem: false,
+  };
+
+  /* Restored Items per User Request */
   const exploreLink: SidebarItemType = {
     type: 'link',
     to: '/templates',
     label: t('Explore'),
     show: true,
     icon: Compass,
-    hasPermission: true,
+    hasPermission: true, /* Templates usually accessible to all */
     isSubItem: false,
     onClick: handleExploreClick,
   };
@@ -175,26 +241,34 @@ export function ProjectDashboardSidebar() {
   const impactLink: SidebarItemType = {
     type: 'link',
     to: '/impact',
-    label: t('Impact'),
-    icon: LineChart,
+    label: t('Analytics'),
+    icon: LineChart, /* Reusing LineChart or finding distinct icon */
     show: true,
-    hasPermission: true,
+    hasPermission: true, /* Impact usually public or basic access */
     isSubItem: false,
   };
 
   const leaderboardLink: SidebarItemType = {
     type: 'link',
     to: '/leaderboard',
-    label: t('Leaderboard'),
-    icon: Trophy,
+    label: t('Users'),
+    icon: Users,
     show: true,
     hasPermission: true,
     isSubItem: false,
   };
 
-  const items = [exploreLink, impactLink, leaderboardLink].filter(
-    permissionFilter,
-  );
+  const items = [
+    dashboardLink,
+    flowsLink,
+    runsLink,
+    tablesLink,
+    connectionsLink,
+    todosLink,
+    exploreLink,
+    impactLink,
+    leaderboardLink,
+  ].filter(permissionFilter);
 
   return (
     !embedState.hideSideNav && (

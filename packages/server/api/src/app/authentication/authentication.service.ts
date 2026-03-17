@@ -253,12 +253,12 @@ async function getPersonalPlatformIdForFederatedAuthn(email: string, log: Fastif
 
 async function getPersonalPlatformIdForIdentity(identityId: string): Promise<string | null> {
     const edition = system.getEdition()
+    const platforms = await platformService.listPlatformsForIdentityWithAtleastProject({ identityId })
     if (edition === ApEdition.CLOUD) {
-        const platforms = await platformService.listPlatformsForIdentityWithAtleastProject({ identityId })
         const platform = platforms.find((platform) => !platformUtils.isCustomerOnDedicatedDomain(platform))
         return platform?.id ?? null
     }
-    return null
+    return platforms[0]?.id ?? null
 }
 
 

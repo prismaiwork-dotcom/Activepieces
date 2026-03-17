@@ -30,8 +30,13 @@ const DEFAULT_PAGING_LIMIT = 10
 
 export const flowRunController: FastifyPluginAsyncTypebox = async (app) => {
     app.get('/', ListRequest, async (request) => {
+        const projectId = request.query.projectId
+        if (!projectId) {
+            request.projectId = undefined as any
+        }
         return flowRunService(request.log).list({
-            projectId: request.query.projectId,
+            projectId: projectId ?? undefined,
+            platformId: projectId ? undefined : request.principal.platform.id,
             flowId: request.query.flowId,
             tags: request.query.tags,
             status: request.query.status,
@@ -158,10 +163,10 @@ const FlowRunFilteredWithNoSteps = Type.Omit(FlowRun, ['pauseMetadata', 'steps']
 const ListRequest = {
     config: {
         security: securityAccess.project(
-            [PrincipalType.USER, PrincipalType.SERVICE], 
+            [PrincipalType.USER, PrincipalType.SERVICE],
             Permission.READ_RUN, {
-                type: ProjectResourceType.QUERY,
-            }),
+            type: ProjectResourceType.QUERY,
+        }),
     },
     schema: {
         tags: ['flow-runs'],
@@ -177,11 +182,11 @@ const ListRequest = {
 const GetRequest = {
     config: {
         security: securityAccess.project(
-            [PrincipalType.USER, PrincipalType.SERVICE], 
+            [PrincipalType.USER, PrincipalType.SERVICE],
             Permission.READ_RUN, {
-                type: ProjectResourceType.TABLE,
-                tableName: FlowRunEntity,
-            }),
+            type: ProjectResourceType.TABLE,
+            tableName: FlowRunEntity,
+        }),
     },
     schema: {
         tags: ['flow-runs'],
@@ -211,11 +216,11 @@ const ResumeFlowRunRequest = {
 const RetryFlowRequest = {
     config: {
         security: securityAccess.project(
-            [PrincipalType.USER, PrincipalType.SERVICE], 
+            [PrincipalType.USER, PrincipalType.SERVICE],
             Permission.WRITE_RUN, {
-                type: ProjectResourceType.TABLE,
-                tableName: FlowRunEntity,
-            }),
+            type: ProjectResourceType.TABLE,
+            tableName: FlowRunEntity,
+        }),
     },
     schema: {
         params: Type.Object({
@@ -228,10 +233,10 @@ const RetryFlowRequest = {
 const BulkCancelFlowRequest = {
     config: {
         security: securityAccess.project(
-            [PrincipalType.USER, PrincipalType.SERVICE], 
+            [PrincipalType.USER, PrincipalType.SERVICE],
             Permission.WRITE_RUN, {
-                type: ProjectResourceType.BODY,
-            }),
+            type: ProjectResourceType.BODY,
+        }),
     },
     schema: {
         tags: ['flow-runs'],
@@ -244,10 +249,10 @@ const BulkCancelFlowRequest = {
 const ArchiveFlowRunRequest = {
     config: {
         security: securityAccess.project(
-            [PrincipalType.USER, PrincipalType.SERVICE], 
+            [PrincipalType.USER, PrincipalType.SERVICE],
             Permission.WRITE_RUN, {
-                type: ProjectResourceType.BODY,
-            }),
+            type: ProjectResourceType.BODY,
+        }),
     },
     schema: {
         body: BulkArchiveActionOnRunsRequestBody,
@@ -257,10 +262,10 @@ const ArchiveFlowRunRequest = {
 const BulkRetryFlowRequest = {
     config: {
         security: securityAccess.project(
-            [PrincipalType.USER, PrincipalType.SERVICE], 
+            [PrincipalType.USER, PrincipalType.SERVICE],
             Permission.WRITE_RUN, {
-                type: ProjectResourceType.BODY,
-            }),
+            type: ProjectResourceType.BODY,
+        }),
     },
     schema: {
         body: BulkActionOnRunsRequestBody,

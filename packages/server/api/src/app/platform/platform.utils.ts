@@ -16,8 +16,9 @@ export const platformUtils = {
         if (system.getEdition() === ApEdition.CLOUD) {
             return null
         }
-        const oldestPlatform = await platformService.getOldestPlatform()
-        return oldestPlatform?.id ?? null
+        // const oldestPlatform = await platformService.getOldestPlatform()
+        // return oldestPlatform?.id ?? null
+        return null
     },
     isCustomerOnDedicatedDomain(platform: PlatformWithoutSensitiveData): boolean {
         const edition = system.getEdition()

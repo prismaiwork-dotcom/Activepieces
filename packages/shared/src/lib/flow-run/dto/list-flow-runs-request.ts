@@ -10,7 +10,7 @@ export const ListFlowRunsRequestQuery = Type.Object({
     cursor: Type.Optional(Type.String({})),
     createdAfter: Type.Optional(Type.String({})),
     createdBefore: Type.Optional(Type.String({})),
-    projectId: ApId,
+    projectId: Type.Optional(ApId),
     failedStepName: Type.Optional(Type.String({})),
     flowRunIds: Type.Optional(Type.Array(ApId)),
     includeArchived: Type.Optional(Type.Boolean({})),

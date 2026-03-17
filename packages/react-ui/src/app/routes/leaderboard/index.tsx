@@ -1,231 +1,464 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { ColumnDef } from '@tanstack/react-table';
 import { t } from 'i18next';
-import { Calendar, Download, RefreshCcwIcon } from 'lucide-react';
-import { useContext, useMemo, useState } from 'react';
+import {
+  Activity,
+  Clock,
+  Clock1,
+  Mail,
+  Medal,
+  Shield,
+  Tag,
+  User as UserIcon,
+  UserPlus,
+  Workflow,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
 
 import { DashboardPageHeader } from '@/app/components/dashboard-page-header';
-import { ApSidebarToggle } from '@/components/custom/ap-sidebar-toggle';
+import LockedFeatureGuard from '@/app/components/locked-feature-guard';
+import { ApAvatar } from '@/components/custom/ap-avatar';
 import { Button } from '@/components/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
+import { DataTable, RowDataWithActions } from '@/components/ui/data-table';
+import { DataTableColumnHeader } from '@/components/ui/data-table/data-table-column-header';
+import { TruncatedColumnTextValue } from '@/components/ui/data-table/truncated-column-text-value';
+import { FormattedDate } from '@/components/ui/formatted-date';
+import { InviteUserDialog } from '@/features/members/component/invite-user/invite-user-dialog';
+import { userInvitationApi } from '@/features/members/lib/user-invitation';
 import { platformAnalyticsHooks } from '@/features/platform-admin/lib/analytics-hooks';
+import { platformUserHooks } from '@/hooks/platform-user-hooks';
+import { platformUserApi } from '@/lib/platform-user-api';
+import { formatUtils } from '@/lib/utils';
 import {
-  RefreshAnalyticsContext,
-  RefreshAnalyticsProvider,
-} from '@/features/platform-admin/lib/refresh-analytics-context';
-import { downloadFile, formatUtils } from '@/lib/utils';
-import { AnalyticsTimePeriod } from '@activepieces/shared';
+  AnalyticsTimePeriod,
+  InvitationType,
+  PlatformRole,
+  UserInvitation,
+  UserStatus,
+  UserWithMetaInformation,
+} from '@activepieces/shared';
 
-import { ProjectsLeaderboard, ProjectStats } from './projects-leaderboard';
-import { UsersLeaderboard, UserStats } from './users-leaderboard';
+import { DeleteUserAction } from '../platform/users/actions/delete-user-action';
+import { EditUserAction } from '../platform/users/actions/edit-user-action';
+import { ToggleUserStatusAction } from '../platform/users/actions/toggle-user-status-action';
+
+export type UserRowData =
+  | {
+    id: string;
+    type: 'user';
+    data: UserWithMetaInformation;
+    stats?: {
+      flowCount: number;
+      minutesSaved: number;
+      rank: number;
+    };
+  }
+  | {
+    id: string;
+    type: 'invitation';
+    data: UserInvitation;
+    stats?: null;
+  };
+
+const getRankIcon = (index: number) => {
+  if (index === 0) return <Medal className="w-5 h-5 text-yellow-500" />;
+  if (index === 1) return <Medal className="w-5 h-5 text-gray-400" />;
+  if (index === 2) return <Medal className="w-5 h-5 text-amber-600" />;
+  return null;
+};
+
+const createHybridColumns = (): ColumnDef<RowDataWithActions<UserRowData>>[] => [
+  {
+    accessorKey: 'rank',
+    size: 80,
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title={t('Rank')} icon={Medal} />
+    ),
+    cell: ({ row }) => {
+      if (row.original.type === 'invitation' || !row.original.stats) {
+        return <div className="text-muted-foreground pl-2">-</div>;
+      }
+      const rank = row.original.stats.rank;
+      const rankIcon = getRankIcon(rank);
+      return (
+        <div className="flex items-center gap-2 shrink-0 pl-2">
+          {rankIcon && <div>{rankIcon}</div>}
+          <span className="text-sm text-foreground">#{rank + 1}</span>
+        </div>
+      );
+    },
+    enableSorting: true,
+    sortingFn: (rowA, rowB) => {
+      const rankA = rowA.original.stats?.rank ?? 999999;
+      const rankB = rowB.original.stats?.rank ?? 999999;
+      return rankA - rankB;
+    },
+  },
+  {
+    accessorKey: 'user',
+    size: 250,
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title={t('User')} icon={UserIcon} />
+    ),
+    cell: ({ row }) => {
+      if (row.original.type === 'invitation') {
+        const email = row.original.data.email;
+        return (
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 bg-muted rounded-full flex items-center justify-center">
+              <UserIcon className="h-5 w-5 text-muted-foreground" />
+            </div>
+            <div className="flex flex-col">
+              <span className="text-sm font-medium text-muted-foreground">{t('Pending Invitation')}</span>
+              <span className="text-xs text-muted-foreground">{email}</span>
+            </div>
+          </div>
+        );
+      }
+      const user = row.original.data;
+      return (
+        <div className="flex items-center gap-3">
+          <ApAvatar
+            id={user.id}
+            size="medium"
+            includeAvatar={true}
+            includeName={false}
+          />
+          <div className="flex flex-col">
+            <span className="text-sm font-medium">{user.firstName} {user.lastName}</span>
+            <span className="text-xs text-muted-foreground">{user.email}</span>
+          </div>
+        </div>
+      );
+    },
+  },
+  {
+    accessorKey: 'flowCount',
+    size: 120,
+    header: ({ column }) => (
+      <DataTableColumnHeader
+        column={column}
+        title={t('Active Flows')}
+        icon={Workflow}
+      />
+    ),
+    cell: ({ row }) => {
+      if (row.original.type === 'invitation' || !row.original.stats) {
+        return <div className="text-muted-foreground">-</div>;
+      }
+      return <div className="text-left font-medium">{row.original.stats.flowCount}</div>;
+    },
+    sortingFn: (rowA, rowB) => {
+      const valA = rowA.original.stats?.flowCount ?? -1;
+      const valB = rowB.original.stats?.flowCount ?? -1;
+      return valA - valB;
+    },
+  },
+  {
+    accessorKey: 'minutesSaved',
+    size: 150,
+    header: ({ column }) => (
+      <DataTableColumnHeader
+        column={column}
+        title={t('Time Saved')}
+        icon={Clock}
+      />
+    ),
+    cell: ({ row }) => {
+      if (row.original.type === 'invitation' || !row.original.stats) {
+        return <div className="text-muted-foreground">-</div>;
+      }
+      return (
+        <div className="text-left font-medium">
+          {formatUtils.formatToHoursAndMinutes(row.original.stats.minutesSaved)}
+        </div>
+      );
+    },
+    sortingFn: (rowA, rowB) => {
+      const valA = rowA.original.stats?.minutesSaved ?? -1;
+      const valB = rowB.original.stats?.minutesSaved ?? -1;
+      return valA - valB;
+    },
+  },
+  {
+    accessorKey: 'role',
+    size: 120,
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title={t('Role')} icon={Shield} />
+    ),
+    cell: ({ row }) => {
+      const platformRole =
+        row.original.type === 'user'
+          ? row.original.data.platformRole
+          : row.original.data.platformRole;
+
+      return (
+        <div className="text-left text-sm">
+          {platformRole === PlatformRole.ADMIN
+            ? t('Admin')
+            : platformRole === PlatformRole.OPERATOR
+              ? t('Operator')
+              : t('Member')}
+        </div>
+      );
+    },
+  },
+  {
+    accessorKey: 'status',
+    size: 120,
+    header: ({ column }) => (
+      <DataTableColumnHeader
+        column={column}
+        title={t('Status')}
+        icon={Activity}
+      />
+    ),
+    cell: ({ row }) => {
+      if (row.original.type === 'invitation') {
+        return <div className="text-left text-orange-700 font-medium text-sm">{t('Pending')}</div>;
+      }
+      return (
+        <div className="text-left text-sm">
+          {row.original.data.status === UserStatus.ACTIVE
+            ? t('Activated')
+            : t('Deactivated')}
+        </div>
+      );
+    },
+  },
+  {
+    accessorKey: 'lastActive',
+    size: 150,
+    header: ({ column }) => (
+      <DataTableColumnHeader
+        column={column}
+        title={t('Last Active')}
+        icon={Clock1}
+      />
+    ),
+    cell: ({ row }) => {
+      if (row.original.type === 'invitation') {
+        return <div className="text-muted-foreground">-</div>;
+      }
+      return row.original.data.lastActiveDate ? (
+        <div className="text-left text-sm">
+          <FormattedDate date={new Date(row.original.data.lastActiveDate)} />
+        </div>
+      ) : (
+        <div className="text-muted-foreground text-sm">-</div>
+      );
+    },
+  },
+];
 
 export default function LeaderboardPage() {
-  const [timePeriod, setTimePeriod] = useState<AnalyticsTimePeriod>(
-    AnalyticsTimePeriod.ALL_TIME,
-  );
-  const { data: analyticsData, isLoading: isAnalyticsLoading } =
-    platformAnalyticsHooks.useAnalytics();
-  const { data: usersLeaderboardData, isLoading: isUsersLoading } =
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const timePeriod = AnalyticsTimePeriod.ALL_TIME; // Default to all time for user list
+
+  const {
+    data: usersData,
+    isLoading: usersLoading,
+    refetch: refetchUsers,
+  } = platformUserHooks.useUsers();
+
+  const {
+    data: invitationsData,
+    isLoading: invitationsLoading,
+    refetch: refetchInvitations,
+  } = useQuery<UserInvitation[]>({
+    queryFn: () => {
+      return userInvitationApi
+        .list({
+          type: InvitationType.PLATFORM,
+          cursor: undefined,
+          limit: 100,
+          projectId: null,
+        })
+        .then((res) => res.data);
+    },
+    queryKey: ['platform-invitations'],
+    staleTime: 0,
+  });
+
+  // Fetch Analytics Stats
+  const { data: usersLeaderboardData, isLoading: isStatsLoading } =
     platformAnalyticsHooks.useUsersLeaderboard(timePeriod);
-  const { data: projectsLeaderboardData, isLoading: isProjectsLoading } =
-    platformAnalyticsHooks.useProjectLeaderboard(timePeriod);
-  const [activeTab, setActiveTab] = useState('creators');
 
-  const { mutate: refreshAnalytics } =
-    platformAnalyticsHooks.useRefreshAnalytics();
-  const { isRefreshing } = useContext(RefreshAnalyticsContext);
+  const refetch = () => {
+    refetchUsers();
+    refetchInvitations();
+  };
 
-  const isLoading = isAnalyticsLoading || isUsersLoading || isProjectsLoading;
-
-  const peopleData = useMemo((): UserStats[] => {
-    if (isLoading || !analyticsData?.users || !usersLeaderboardData) {
-      return [];
+  const combinedData: UserRowData[] = useMemo(() => {
+    // 1. Create a map of analytics stats
+    const statsMap = new Map();
+    if (usersLeaderboardData) {
+      usersLeaderboardData.forEach((item, index) => {
+        statsMap.set(item.userId, { ...item, rank: index });
+      });
     }
 
-    const userMap = new Map(analyticsData.users.map((user) => [user.id, user]));
+    const users: UserRowData[] =
+      usersData?.data?.map((user) => ({
+        id: user.id,
+        type: 'user' as const,
+        data: user,
+        stats: statsMap.get(user.id) || { flowCount: 0, minutesSaved: 0, rank: 999 }, // Default stats
+      })) ?? [];
 
-    return usersLeaderboardData
-      .map((item) => {
-        const user = userMap.get(item.userId);
-        if (!user) return null;
+    const pendingInvitations: UserRowData[] =
+      invitationsData?.map((invitation) => ({
+        id: invitation.id,
+        type: 'invitation' as const,
+        data: invitation,
+        stats: null,
+      })) ?? [];
 
+    // Sort by Rank primarily for users, then invitations at the bottom
+    const allUsers = [...users, ...pendingInvitations];
+    return allUsers.sort((a, b) => {
+      const rankA = a.stats?.rank ?? 9999;
+      const rankB = b.stats?.rank ?? 9999;
+      return rankA - rankB;
+    });
+
+  }, [usersData, invitationsData, usersLeaderboardData]);
+
+  const isLoading = usersLoading || invitationsLoading || isStatsLoading;
+
+  const { mutate: deleteUser, isPending: isDeleting } = useMutation({
+    mutationKey: ['delete-user'],
+    mutationFn: async (userId: string) => {
+      await platformUserApi.delete(userId);
+    },
+    onSuccess: () => {
+      refetch();
+      toast.success(t('User deleted successfully'), {
+        duration: 3000,
+      });
+    },
+  });
+
+  const { mutate: deleteInvitation, isPending: isDeletingInvitation } =
+    useMutation({
+      mutationKey: ['delete-invitation'],
+      mutationFn: async (invitationId: string) => {
+        await userInvitationApi.delete(invitationId);
+      },
+      onSuccess: () => {
+        refetch();
+        toast.success(t('Invitation deleted successfully'), {
+          duration: 3000,
+        });
+      },
+    });
+
+  const { mutate: updateUserStatus, isPending: isUpdatingStatus } = useMutation(
+    {
+      mutationFn: async (data: { userId: string; status: UserStatus }) => {
+        await platformUserApi.update(data.userId, {
+          status: data.status,
+        });
         return {
-          id: item.userId,
-          visibleId: item.userId,
-          userName: `${user.firstName} ${user.lastName}`.trim() || user.email,
-          userEmail: user.email,
-          flowCount: item.flowCount ?? 0,
-          minutesSaved: item.minutesSaved ?? 0,
+          userId: data.userId,
+          status: data.status,
         };
-      })
-      .filter((item): item is UserStats => item !== null);
-  }, [analyticsData?.users, usersLeaderboardData, isLoading]);
+      },
+      onSuccess: (data) => {
+        refetch();
+        toast.success(
+          data.status === UserStatus.ACTIVE
+            ? t('User activated successfully')
+            : t('User deactivated successfully'),
+          {
+            duration: 3000,
+          },
+        );
+      },
+    },
+  );
 
-  const projectsData = useMemo((): ProjectStats[] => {
-    if (isLoading || !projectsLeaderboardData) {
-      return [];
-    }
-
-    return projectsLeaderboardData.map((item) => ({
-      id: item.projectId,
-      projectId: item.projectId,
-      projectName: item.projectName,
-      flowCount: item.flowCount ?? 0,
-      minutesSaved: item.minutesSaved ?? 0,
-    }));
-  }, [projectsLeaderboardData, isLoading]);
-
-  const handleDownload = () => {
-    if (activeTab === 'creators') {
-      if (peopleData.length === 0) return;
-
-      const csvHeader = 'Name,Email,Flows,Time Saved\n';
-      const csvContent = peopleData
-        .map(
-          (person) =>
-            `"${person.userName}","${person.userEmail}",${
-              person.flowCount
-            },"${formatUtils.formatToHoursAndMinutes(
-              person.minutesSaved || 0,
-            )}"`,
-        )
-        .join('\n');
-
-      downloadFile({
-        obj: csvHeader + csvContent,
-        fileName: 'people-leaderboard',
-        extension: 'csv',
-      });
+  const handleDelete = (id: string, isInvitation: boolean) => {
+    if (isInvitation) {
+      deleteInvitation(id);
     } else {
-      if (projectsData.length === 0) return;
-
-      const csvHeader = 'Project,Flows,Time Saved\n';
-      const csvContent = projectsData
-        .map(
-          (project) =>
-            `"${project.projectName}",${
-              project.flowCount
-            },"${formatUtils.formatToHoursAndMinutes(
-              project.minutesSaved || 0,
-            )}"`,
-        )
-        .join('\n');
-
-      downloadFile({
-        obj: csvHeader + csvContent,
-        fileName: 'projects-leaderboard',
-        extension: 'csv',
-      });
+      deleteUser(id);
     }
   };
 
-  const isDownloadDisabled =
-    isLoading ||
-    (activeTab === 'creators' && peopleData.length === 0) ||
-    (activeTab === 'projects' && projectsData.length === 0);
+  const handleToggleStatus = (userId: string, currentStatus: UserStatus) => {
+    updateUserStatus({
+      userId,
+      status:
+        currentStatus === UserStatus.ACTIVE
+          ? UserStatus.INACTIVE
+          : UserStatus.ACTIVE,
+    });
+  };
+
+  const columns = useMemo(() => createHybridColumns(), []);
 
   return (
-    <RefreshAnalyticsProvider>
-      <div className="flex flex-col gap-2 w-full">
+    <LockedFeatureGuard
+      featureKey="USERS"
+      locked={false}
+      lockTitle={t('Unlock Users')}
+      lockDescription={t('Manage your users and their access to your projects')}
+    >
+      <div className="flex flex-col w-full">
         <DashboardPageHeader
-          title={
-            <div className="flex items-center gap-3">
-              <ApSidebarToggle />
-              <Separator orientation="vertical" className="h-5 mr-2" />
-              <span>{t('Leaderboard')}</span>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={() => refreshAnalytics()}
-                    disabled={isRefreshing}
-                  >
-                    <RefreshCcwIcon
-                      className={`w-4 h-4 ${
-                        isRefreshing ? 'animate-spin' : ''
-                      }`}
-                    />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>{t('Refresh analytics')}</TooltipContent>
-              </Tooltip>
-            </div>
-          }
-          description={t('See top performers by flows created and time saved')}
+          title={t('Users')}
+          description={t(
+            'Manage users, view their activity rank, and handle invitations.',
+          )}
         >
-          <div className="flex items-center gap-2">
-            <Select
-              value={timePeriod}
-              onValueChange={(value) =>
-                setTimePeriod(value as AnalyticsTimePeriod)
-              }
-            >
-              <SelectTrigger>
-                <Calendar className="w-4 h-4 mr-2" />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={AnalyticsTimePeriod.LAST_WEEK}>
-                  {t('Last 7 days')}
-                </SelectItem>
-                <SelectItem value={AnalyticsTimePeriod.LAST_MONTH}>
-                  {t('Last 30 days')}
-                </SelectItem>
-                <SelectItem value={AnalyticsTimePeriod.ALL_TIME}>
-                  {t('All Time')}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleDownload}
-              disabled={isDownloadDisabled}
-            >
-              <Download className="h-4 w-4 mr-2" />
-              {t('Download')}
-            </Button>
-          </div>
+          <Button
+            className="gap-2"
+            size="sm"
+            onClick={() => setInviteOpen(true)}
+          >
+            <UserPlus className="w-4 h-4" />
+            <span className="text-sm font-medium">{t('Invite')}</span>
+          </Button>
         </DashboardPageHeader>
-
-        <Tabs
-          defaultValue="creators"
-          className="w-full"
-          onValueChange={setActiveTab}
-        >
-          <div className="flex items-center justify-between mb-4">
-            <TabsList variant="outline">
-              <TabsTrigger variant="outline" value="creators">
-                {t('People')}
-              </TabsTrigger>
-              <TabsTrigger variant="outline" value="projects">
-                {t('Projects')}
-              </TabsTrigger>
-            </TabsList>
-          </div>
-
-          <TabsContent value="creators">
-            <UsersLeaderboard data={peopleData} isLoading={isLoading} />
-          </TabsContent>
-
-          <TabsContent value="projects">
-            <ProjectsLeaderboard data={projectsData} isLoading={isLoading} />
-          </TabsContent>
-        </Tabs>
+        <DataTable
+          emptyStateTextTitle={t('No users found')}
+          emptyStateTextDescription={t('Start inviting users to your project')}
+          emptyStateIcon={<UserIcon className="size-14" />}
+          columns={columns}
+          page={{
+            data: combinedData,
+            next: usersData?.next || null,
+            previous: usersData?.previous || null,
+          }}
+          hidePagination={true}
+          isLoading={isLoading}
+          actions={[
+            (row) => <EditUserAction row={row} onUpdate={refetch} />,
+            (row) => (
+              <ToggleUserStatusAction
+                row={row}
+                isUpdatingStatus={isUpdatingStatus}
+                onToggleStatus={handleToggleStatus}
+              />
+            ),
+            (row) => (
+              <DeleteUserAction
+                row={row}
+                isDeleting={isDeleting || isDeletingInvitation}
+                onDelete={handleDelete}
+              />
+            ),
+          ]}
+        />
       </div>
-    </RefreshAnalyticsProvider>
+      <InviteUserDialog
+        open={inviteOpen}
+        setOpen={setInviteOpen}
+        onInviteSuccess={refetch}
+      />
+    </LockedFeatureGuard>
   );
 }
+

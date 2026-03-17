@@ -57,7 +57,7 @@ function SidebarLogoFull({ linkTo }: { linkTo?: string }) {
 export const AppSidebarHeader = () => {
   const { embedState } = useEmbedding();
   const { data: edition } = flagsHooks.useFlag<ApEdition>(ApFlagId.EDITION);
-  const showSwitcher = edition === ApEdition.CLOUD && !embedState.isEmbedded;
+  const showSwitcher = true;
   const { state } = useSidebar();
   const { platform: currentPlatform } = platformHooks.useCurrentPlatform();
   const { checkAccess } = useAuthorization();

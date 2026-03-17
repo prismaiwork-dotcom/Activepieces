@@ -1,3 +1,4 @@
+import React, { Suspense } from 'react';
 import {
   Navigate,
   RouterProvider,
@@ -32,13 +33,9 @@ import { ProjectDashboardLayout } from '../components/project-layout';
 import NotFoundPage from '../routes/404-page';
 import AuthenticatePage from '../routes/authenticate';
 import { ChangePasswordPage } from '../routes/change-password';
-import { AppConnectionsPage } from '../routes/connections';
 import { EmbeddedConnectionDialog } from '../routes/embed/embedded-connection-dialog';
-import { FlowsPage } from '../routes/flows';
-import { FlowBuilderPage } from '../routes/flows/id';
 import { ResetPasswordPage } from '../routes/forget-password';
 import { FormPage } from '../routes/forms';
-import LeaderboardPage from '../routes/leaderboard';
 import SettingsBilling from '../routes/platform/billing';
 import EventDestinationsPage from '../routes/platform/infra/event-destinations';
 import SettingsHealthPage from '../routes/platform/infra/health';
@@ -53,15 +50,21 @@ import { PlatformTemplatesPage } from '../routes/platform/setup/templates';
 import UsersPage from '../routes/platform/users';
 import { ProjectReleasesPage } from '../routes/project-release';
 import ViewRelease from '../routes/project-release/view-release';
-import { RunsPage } from '../routes/runs';
-import { FlowRunPage } from '../routes/runs/id';
 import { SignInPage } from '../routes/sign-in';
 import { SignUpPage } from '../routes/sign-up';
-import { ApTablesPage } from '../routes/tables';
-import { ApTableEditorPage } from '../routes/tables/id';
 import { TemplatesPage } from '../routes/templates';
 import { TodosPage } from '../routes/todos';
 import { TodoTestingPage } from '../routes/todos/id';
+
+const ApTableEditorPage = React.lazy(() => import('../routes/tables/id').then(m => ({ default: m.ApTableEditorPage })));
+const ApTablesPage = React.lazy(() => import('../routes/tables').then(m => ({ default: m.ApTablesPage })));
+const AppConnectionsPage = React.lazy(() => import('../routes/connections').then(m => ({ default: m.AppConnectionsPage })));
+const DashboardPage = React.lazy(() => import('../routes/dashboard').then(m => ({ default: m.DashboardPage })));
+const FlowBuilderPage = React.lazy(() => import('../routes/flows/id').then(m => ({ default: m.FlowBuilderPage })));
+const FlowRunPage = React.lazy(() => import('../routes/runs/id').then(m => ({ default: m.FlowRunPage })));
+const FlowsPage = React.lazy(() => import('../routes/flows').then(m => ({ default: m.FlowsPage })));
+const LeaderboardPage = React.lazy(() => import('../routes/leaderboard'));
+const RunsPage = React.lazy(() => import('../routes/runs').then(m => ({ default: m.RunsPage })));
 
 import { AfterImportFlowRedirect } from './after-import-flow-redirect';
 import { DefaultRoute } from './default-route';
@@ -105,6 +108,16 @@ const routes = [
       </ProjectDashboardLayout>
     ),
   },
+  ...ProjectRouterWrapper({
+    path: '/dashboard',
+    element: (
+      <ProjectDashboardLayout>
+        <PageTitle title="Dashboard">
+          <DashboardPage />
+        </PageTitle>
+      </ProjectDashboardLayout>
+    ),
+  }),
   ...ProjectRouterWrapper({
     path: routesThatRequireProjectId.flows,
     element: (
@@ -606,7 +619,11 @@ const browserRouter = createBrowserRouter(routes);
 const ApRouter = () => {
   const { embedState } = useEmbedding();
   const router = embedState.isEmbedded ? memoryRouter : browserRouter;
-  return <RouterProvider router={router}></RouterProvider>;
+  return (
+    <Suspense fallback={<div className="flex h-screen w-screen items-center justify-center p-4">Loading application...</div>}>
+      <RouterProvider router={router}></RouterProvider>
+    </Suspense>
+  );
 };
 
 export { ApRouter };

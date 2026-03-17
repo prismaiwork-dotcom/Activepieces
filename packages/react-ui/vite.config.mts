@@ -11,11 +11,11 @@ import customHtmlPlugin from './vite-plugins/html-plugin';
 export default defineConfig(({ command, mode }) => {
   const isDev = command === 'serve' || mode === 'development';
 
-  const AP_TITLE = isDev ? 'Activepieces' : '${AP_APP_TITLE}';
+  const AP_TITLE = isDev ? 'PR1SM' : '${AP_APP_TITLE}';
 
   const AP_FAVICON = isDev
-    ? 'https://activepieces.com/favicon.ico'
-    : '${AP_FAVICON_URL}';
+    ? '/favicon.ico'
+    : '/favicon.ico';
 
   return {
     root: __dirname,
@@ -71,13 +71,14 @@ export default defineConfig(({ command, mode }) => {
         title: AP_TITLE,
         icon: AP_FAVICON,
       }),
-      checker({
-        typescript: {
-          buildMode: true,
-          tsconfigPath: './tsconfig.json',
-          root: __dirname,
-        },
-      }),
+      // disabled checker to improve load times
+      // checker({
+      //   typescript: {
+      //     buildMode: true,
+      //     tsconfigPath: './tsconfig.json',
+      //     root: __dirname,
+      //   },
+      // }),
     ],
 
     build: {

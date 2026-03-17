@@ -1,0 +1,166 @@
+/* ============================================
+   PR1SM CUSTOM THEME
+   ============================================ */
+
+:root {
+  /* ─────────────────────────────────────────
+     PR1SM Brand Colors
+     ───────────────────────────────────────── */
+  
+  /* Primary - Purple (from logo) */
+  --primary-color: #6366F1;
+  --primary-color-hover: #4F46E5;
+  --primary-color-light: #E0E7FF;
+  --primary-color-dark: #4338CA;
+  
+  /* Accent Colors (from logo rays) */
+  --accent-red: #EF4444;
+  --accent-yellow: #FBBF24;
+  --accent-green: #10B981;
+  --accent-blue: #3B82F6;
+  
+  /* Status Colors */
+  --success-color: #10B981;
+  --error-color: #EF4444;
+  --warning-color: #FBBF24;
+  --info-color: #3B82F6;
+  
+  /* Neutral Colors */
+  --background-color: #FFFFFF;
+  --background-secondary: #F8FAFC;
+  --background-tertiary: #F1F5F9;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #94A3B8;
+  --border-color: #E2E8F0;
+  
+  /* ─────────────────────────────────────────
+     Component Styles
+     ───────────────────────────────────────── */
+  
+  --button-primary-bg: var(--primary-color);
+  --button-primary-hover: var(--primary-color-hover);
+  --button-primary-text: #FFFFFF;
+  
+  --sidebar-bg: var(--background-secondary);
+  --sidebar-active: var(--primary-color-light);
+  
+  --card-bg: var(--background-color);
+  --card-border: var(--border-color);
+  --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  
+  /* ─────────────────────────────────────────
+     Typography
+     ───────────────────────────────────────── */
+  
+  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  
+  /* ─────────────────────────────────────────
+     Spacing
+     ───────────────────────────────────────── */
+  
+  --spacing-xs: 0.25rem;
+  --spacing-sm: 0.5rem;
+  --spacing-md: 1rem;
+  --spacing-lg: 1.5rem;
+  --spacing-xl: 2rem;
+  
+  /* ─────────────────────────────────────────
+     Border Radius
+     ───────────────────────────────────────── */
+  
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+}
+
+/* ─────────────────────────────────────────
+   Global Styles
+   ───────────────────────────────────────── */
+
+body {
+  font-family: var(--font-family);
+  background-color: var(--background-secondary);
+  color: var(--text-primary);
+}
+
+/* Primary Buttons */
+.btn-primary,
+button[type="submit"] {
+  background-color: var(--primary-color) !important;
+  border-color: var(--primary-color) !important;
+}
+
+.btn-primary:hover,
+button[type="submit"]:hover {
+  background-color: var(--primary-color-hover) !important;
+  border-color: var(--primary-color-hover) !important;
+}
+
+/* Links */
+a {
+  color: var(--primary-color);
+}
+
+a:hover {
+  color: var(--primary-color-hover);
+}
+
+/* Sidebar Active State */
+.sidebar-item.active {
+  background-color: var(--primary-color-light);
+  color: var(--primary-color-dark);
+  border-left: 3px solid var(--primary-color);
+}
+
+/* Cards */
+.card {
+  background-color: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--card-shadow);
+}
+
+/* Workflow Node Headers */
+.workflow-node-trigger {
+  background-color: var(--primary-color);
+  color: white;
+}
+
+.workflow-node-action {
+  background-color: var(--accent-blue);
+  color: white;
+}
+
+.workflow-node-helper {
+  background-color: var(--accent-yellow);
+  color: var(--text-primary);
+}
+
+/* Status Badges */
+.badge-success {
+  background-color: var(--success-color);
+}
+
+.badge-error {
+  background-color: var(--error-color);
+}
+
+.badge-warning {
+  background-color: var(--warning-color);
+}
+
+/* Focus States */
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px var(--primary-color-light);
+}

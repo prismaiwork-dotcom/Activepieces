@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { t } from 'i18next';
 import { CheckIcon, Link2, Workflow } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { useEmbedding } from '@/components/embed-provider';
@@ -23,6 +23,7 @@ import {
   PopulatedFlow,
   UncategorizedFolderId,
 } from '@activepieces/shared';
+import { projectCollectionUtils, getProjectName } from '@/hooks/project-collection';
 
 import { flowsTableColumns } from './columns';
 
@@ -35,6 +36,15 @@ export const FlowsTable = ({ refetch: parentRefetch }: FlowsTableProps) => {
   const openNewWindow = useNewWindow();
   const [searchParams] = useSearchParams();
   const projectId = authenticationSession.getProjectId()!;
+
+  const { data: projects } = projectCollectionUtils.useAllPlatformProjects();
+  const projectMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    projects?.forEach((p) => {
+      map[p.id] = getProjectName(p);
+    });
+    return map;
+  }, [projects]);
 
   const navigate = useNavigate();
   const [refresh, setRefresh] = useState(0);
@@ -56,7 +66,7 @@ export const FlowsTable = ({ refetch: parentRefetch }: FlowsTableProps) => {
         searchParams.getAll('connectionExternalId') ?? undefined;
 
       return flowsApi.list({
-        projectId,
+        projectId: undefined,
         cursor: cursor ?? undefined,
         limit,
         name: name ?? undefined,
@@ -88,6 +98,7 @@ export const FlowsTable = ({ refetch: parentRefetch }: FlowsTableProps) => {
       refetch: handleRefetch,
       refresh,
       setRefresh,
+      projectMap,
     }),
     3,
   );
@@ -95,38 +106,38 @@ export const FlowsTable = ({ refetch: parentRefetch }: FlowsTableProps) => {
   const filters: DataTableFilters<
     keyof PopulatedFlow | 'connectionExternalId' | 'name'
   >[] = [
-    {
-      type: 'input',
-      title: t('Flow name'),
-      accessorKey: 'name',
-      icon: CheckIcon,
-    },
-    {
-      type: 'select',
-      title: t('Status'),
-      accessorKey: 'status',
-      options: Object.values(FlowStatus).map((status) => {
-        return {
-          label: formatUtils.convertEnumToHumanReadable(status),
-          value: status,
-        };
-      }),
-      icon: CheckIcon,
-    } as const,
-    {
-      type: 'select',
-      title: t('Connection'),
-      accessorKey: 'connectionExternalId',
-      options: (connections?.data || []).map((connection) => {
-        return {
-          label: connection.displayName,
-          value: connection.externalId,
-          icon: pieces?.find((p) => p.name === connection.pieceName)?.logoUrl,
-        };
-      }),
-      icon: Link2,
-    } as const,
-  ];
+      {
+        type: 'input',
+        title: t('Flow name'),
+        accessorKey: 'name',
+        icon: CheckIcon,
+      },
+      {
+        type: 'select',
+        title: t('Status'),
+        accessorKey: 'status',
+        options: Object.values(FlowStatus).map((status) => {
+          return {
+            label: formatUtils.convertEnumToHumanReadable(status),
+            value: status,
+          };
+        }),
+        icon: CheckIcon,
+      } as const,
+      {
+        type: 'select',
+        title: t('Connection'),
+        accessorKey: 'connectionExternalId',
+        options: (connections?.data || []).map((connection) => {
+          return {
+            label: connection.displayName,
+            value: connection.externalId,
+            icon: pieces?.find((p) => p.name === connection.pieceName)?.logoUrl,
+          };
+        }),
+        icon: Link2,
+      } as const,
+    ];
 
   const bulkActions = useFlowsBulkActions({
     selectedRows,

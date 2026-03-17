@@ -78,9 +78,16 @@ export const flowRunService = (log: FastifyBaseLogger) => ({
 
 
         let query = queryBuilderForFlowRun(flowRunRepo()).where({
-            projectId: params.projectId,
             environment: RunEnvironment.PRODUCTION,
         })
+        if (params.projectId) {
+            query = query.andWhere({ projectId: params.projectId })
+        }
+        else if (params.platformId) {
+            query = query
+                .innerJoin('project', 'project', 'project.id = flow_run."projectId"')
+                .andWhere('project."platformId" = :platformId', { platformId: params.platformId })
+        }
 
         if (!params.includeArchived) {
             query = query.andWhere({
@@ -663,7 +670,8 @@ type CreateParams = {
 }
 
 type ListParams = {
-    projectId: ProjectId
+    projectId: ProjectId | undefined
+    platformId?: PlatformId
     flowId: FlowId[] | undefined
     status: FlowRunStatus[] | undefined
     cursor: Cursor | null

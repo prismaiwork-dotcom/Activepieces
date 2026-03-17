@@ -64,11 +64,11 @@ export const flowController: FastifyPluginAsyncTypebox = async (app) => {
     app.post('/:id', {
         config: {
             security: securityAccess.project(
-                [PrincipalType.USER, PrincipalType.SERVICE], 
+                [PrincipalType.USER, PrincipalType.SERVICE],
                 Permission.UPDATE_FLOW_STATUS, {
-                    type: ProjectResourceType.TABLE,
-                    tableName: FlowEntity,
-                }),
+                type: ProjectResourceType.TABLE,
+                tableName: FlowEntity,
+            }),
         },
         schema: {
             tags: ['flows'],
@@ -133,8 +133,14 @@ export const flowController: FastifyPluginAsyncTypebox = async (app) => {
     })
 
     app.get('/', ListFlowsRequestOptions, async (request) => {
+        const projectIds = request.query.projectId ? [request.query.projectId] : undefined
+        if (!projectIds) {
+            request.projectId = undefined as any
+        }
+        // @ts-ignore
         return flowService(request.log).list({
-            projectIds: [request.projectId],
+            projectIds,
+            platformId: projectIds ? undefined : request.principal.platform.id,
             folderId: request.query.folderId,
             cursorRequest: request.query.cursor ?? null,
             limit: request.query.limit ?? DEFAULT_PAGE_SIZE,
@@ -263,10 +269,10 @@ async function assertThatFlowIsNotBeingUsed(
 const CreateFlowRequestOptions = {
     config: {
         security: securityAccess.project(
-            [PrincipalType.USER, PrincipalType.SERVICE], 
+            [PrincipalType.USER, PrincipalType.SERVICE],
             Permission.WRITE_FLOW, {
-                type: ProjectResourceType.BODY,
-            }),
+            type: ProjectResourceType.BODY,
+        }),
     },
     schema: {
         tags: ['flows'],
@@ -283,10 +289,10 @@ const CreateFlowRequestOptions = {
 const ListFlowsRequestOptions = {
     config: {
         security: securityAccess.project(
-            [PrincipalType.USER, PrincipalType.SERVICE], 
+            [PrincipalType.USER, PrincipalType.SERVICE],
             Permission.READ_FLOW, {
-                type: ProjectResourceType.QUERY,
-            }),
+            type: ProjectResourceType.QUERY,
+        }),
     },
     schema: {
         tags: ['flows'],
@@ -302,10 +308,10 @@ const ListFlowsRequestOptions = {
 const CountFlowsRequestOptions = {
     config: {
         security: securityAccess.project(
-            [PrincipalType.USER, PrincipalType.SERVICE], 
+            [PrincipalType.USER, PrincipalType.SERVICE],
             Permission.READ_FLOW, {
-                type: ProjectResourceType.QUERY,
-            }),
+            type: ProjectResourceType.QUERY,
+        }),
     },
     schema: {
         querystring: CountFlowsRequest,
@@ -315,11 +321,11 @@ const CountFlowsRequestOptions = {
 const GetFlowTemplateRequestOptions = {
     config: {
         security: securityAccess.project(
-            [PrincipalType.USER, PrincipalType.SERVICE], 
+            [PrincipalType.USER, PrincipalType.SERVICE],
             Permission.READ_FLOW, {
-                type: ProjectResourceType.TABLE,
-                tableName: FlowEntity,
-            }),
+            type: ProjectResourceType.TABLE,
+            tableName: FlowEntity,
+        }),
     },
     schema: {
         tags: ['flows'],
@@ -338,11 +344,11 @@ const GetFlowTemplateRequestOptions = {
 const GetFlowRequestOptions = {
     config: {
         security: securityAccess.project(
-            [PrincipalType.USER, PrincipalType.SERVICE], 
+            [PrincipalType.USER, PrincipalType.SERVICE],
             Permission.READ_FLOW, {
-                type: ProjectResourceType.TABLE,
-                tableName: FlowEntity,
-            }),
+            type: ProjectResourceType.TABLE,
+            tableName: FlowEntity,
+        }),
     },
     schema: {
         tags: ['flows'],
@@ -361,11 +367,11 @@ const GetFlowRequestOptions = {
 const DeleteFlowRequestOptions = {
     config: {
         security: securityAccess.project(
-            [PrincipalType.USER, PrincipalType.SERVICE], 
+            [PrincipalType.USER, PrincipalType.SERVICE],
             Permission.WRITE_FLOW, {
-                type: ProjectResourceType.TABLE,
-                tableName: FlowEntity,
-            }),
+            type: ProjectResourceType.TABLE,
+            tableName: FlowEntity,
+        }),
     },
     schema: {
         tags: ['flows'],

@@ -37,8 +37,8 @@ export const ApSidebarItem = (item: SidebarItemType) => {
     <SidebarMenuItem>
       <SidebarMenuButton
         className={cn(
-          { 'bg-sidebar-accent hover:bg-sidebar-accent!': isLinkActive },
-          '',
+          'hover:bg-sidebar-accent',
+          { 'bg-[#6366f1]! text-white! hover:bg-[#6366f1]!': isLinkActive },
         )}
         onClick={() => navigate(item.to)}
       >

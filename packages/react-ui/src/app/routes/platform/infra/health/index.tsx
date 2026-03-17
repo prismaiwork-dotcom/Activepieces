@@ -80,11 +80,11 @@ export default function SettingsHealthPage() {
         <span>
           {systemHealth?.disk
             ? t(
-                'The server has sufficient disk space. At least 30GB of disk space is required for optimal operation.',
-              )
+              'The server has sufficient disk space. At least 30GB of disk space is required for optimal operation.',
+            )
             : t(
-                'Insufficient disk space. A minimum of 30GB is required for Activepieces to function properly.',
-              )}
+              'Insufficient disk space. A minimum of 30GB is required for Prism to function properly.',
+            )}
         </span>
       ),
       loading: isPending,
@@ -99,11 +99,11 @@ export default function SettingsHealthPage() {
         <span>
           {systemHealth?.ram
             ? t(
-                'The server meets the minimum RAM requirement. At least 4GB RAM is needed for stable performance.',
-              )
+              'The server meets the minimum RAM requirement. At least 4GB RAM is needed for stable performance.',
+            )
             : t(
-                'Insufficient RAM. A minimum of 4GB RAM is required for optimal operation.',
-              )}
+              'Insufficient RAM. A minimum of 4GB RAM is required for optimal operation.',
+            )}
         </span>
       ),
       link: 'https://www.activepieces.com/docs/install/configuration/hardware#technical-specifications',
@@ -118,11 +118,11 @@ export default function SettingsHealthPage() {
         <span>
           {systemHealth?.cpu
             ? t(
-                'The server has enough CPU resources. At least 1 CPU core is required to run Activepieces.',
-              )
+              'The server has enough CPU resources. At least 1 CPU core is required to run Prism.',
+            )
             : t(
-                'Not enough CPU resources. At least 1 CPU core is necessary to operate Activepieces.',
-              )}
+              'Not enough CPU resources. At least 1 CPU core is necessary to operate Prism.',
+            )}
         </span>
       ),
       link: 'https://www.activepieces.com/docs/install/configuration/hardware#technical-specifications',

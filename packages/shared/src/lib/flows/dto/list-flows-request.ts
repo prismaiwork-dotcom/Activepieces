@@ -8,7 +8,7 @@ export const ListFlowsRequest = Type.Object({
     limit: Type.Optional(Type.Number({})),
     cursor: Type.Optional(Type.String({})),
     status: Type.Optional(Type.Array(Type.Enum(FlowStatus))),
-    projectId: Type.String({}),
+    projectId: Type.Optional(Type.String({})),
     name: Type.Optional(Type.String({})),
     agentExternalIds: Type.Optional(Type.Array(Type.String({}))),
     versionState: Type.Optional(Type.Enum(FlowVersionState)),

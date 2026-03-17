@@ -33,7 +33,7 @@ export const activePieceAuth = PieceAuth.CustomAuth({
 });
 
 export const activepieces = createPiece({
-  displayName: 'Activepieces Platform',
+  displayName: 'Prism Platform',
   description: 'Open source no-code business automation',
   auth: activePieceAuth,
   minimumSupportedRelease: '0.30.0',

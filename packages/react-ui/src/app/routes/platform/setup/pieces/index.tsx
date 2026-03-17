@@ -4,7 +4,7 @@ import {
   CheckIcon,
   Package,
   Tag,
-  Hash,
+
   GitBranch,
   Tags,
   Puzzle,
@@ -35,7 +35,7 @@ import { isNil, OAuth2GrantType, PieceScope } from '@activepieces/shared';
 
 const PlatformPiecesPage = () => {
   const { platform } = platformHooks.useCurrentPlatform();
-  const isEnabled = platform.plan.managePiecesEnabled;
+  const isEnabled = true;
   const [searchParams] = useSearchParams();
   const searchQuery = searchParams.get('name') ?? '';
   const {
@@ -93,20 +93,7 @@ const PlatformPiecesPage = () => {
             return <div className="text-left">{row.original.displayName}</div>;
           },
         },
-        {
-          accessorKey: 'packageName',
-          size: 200,
-          header: ({ column }) => (
-            <DataTableColumnHeader
-              column={column}
-              title={t('Package Name')}
-              icon={Hash}
-            />
-          ),
-          cell: ({ row }) => {
-            return <div className="text-left">{row.original.name}</div>;
-          },
-        },
+
         {
           accessorKey: 'version',
           size: 100,

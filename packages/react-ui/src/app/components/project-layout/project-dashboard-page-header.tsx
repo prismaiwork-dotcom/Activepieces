@@ -100,17 +100,19 @@ export const ProjectDashboardPageHeader = ({
     return 'pieces';
   };
 
+  const isPlatformOwner = user && platform && user.id === platform.ownerId;
+
   const titleContent = (
     <div className="flex items-center gap-2">
       <ApSidebarToggle />
       <Separator orientation="vertical" className="h-5 mr-2" />
       <ApProjectDisplay
-        title={getProjectName(project)}
+        title={isPlatformOwner ? t('All Projects') : getProjectName(project)}
         maxLengthToNotShowTooltip={30}
         titleClassName="text-base"
         projectType={project.type}
       />
-      {project.type === ProjectType.PERSONAL && (
+      {!isPlatformOwner && project.type === ProjectType.PERSONAL && (
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -135,9 +137,8 @@ export const ProjectDashboardPageHeader = ({
         <Button
           variant="ghost"
           className="gap-2"
-          aria-label={`View ${activeProjectMembers?.length} team member${
-            activeProjectMembers?.length !== 1 ? 's' : ''
-          }`}
+          aria-label={`View ${activeProjectMembers?.length} team member${activeProjectMembers?.length !== 1 ? 's' : ''
+            }`}
           onClick={() => {
             setSettingsInitialTab('members');
             setSettingsOpen(true);

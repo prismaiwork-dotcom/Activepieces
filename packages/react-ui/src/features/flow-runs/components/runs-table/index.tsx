@@ -43,6 +43,7 @@ import {
   isFlowRunStateTerminal,
   Permission,
 } from '@activepieces/shared';
+import { projectCollectionUtils, getProjectName } from '@/hooks/project-collection';
 
 import { runsTableColumns } from './columns';
 import {
@@ -62,6 +63,15 @@ export const RunsTable = () => {
 
   const projectId = authenticationSession.getProjectId()!;
   const [retriedRunsIds, setRetriedRunsIds] = useState<string[]>([]);
+
+  const { data: projects } = projectCollectionUtils.useAllPlatformProjects();
+  const projectMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    projects?.forEach((p) => {
+      map[p.id] = getProjectName(p);
+    });
+    return map;
+  }, [projects]);
   const { data, isLoading, refetch } = useQuery({
     queryKey: ['flow-run-table', searchParams.toString(), projectId],
     staleTime: 0,
@@ -82,7 +92,7 @@ export const RunsTable = () => {
 
       return flowRunsApi.list({
         status: status ?? undefined,
-        projectId,
+        projectId: undefined,
         flowId,
         cursor: cursor ?? undefined,
         limit,
@@ -114,6 +124,7 @@ export const RunsTable = () => {
     setSelectedAll,
     excludedRows,
     setExcludedRows,
+    projectMap,
   });
 
   const navigate = useNavigate();
@@ -218,11 +229,11 @@ export const RunsTable = () => {
         status:
           status.length > 0
             ? (status.filter(
-                (s) => s === FlowRunStatus.PAUSED || s === FlowRunStatus.QUEUED,
-              ) as (
-                | typeof FlowRunStatus.PAUSED
-                | typeof FlowRunStatus.QUEUED
-              )[])
+              (s) => s === FlowRunStatus.PAUSED || s === FlowRunStatus.QUEUED,
+            ) as (
+              | typeof FlowRunStatus.PAUSED
+              | typeof FlowRunStatus.QUEUED
+            )[])
             : undefined,
         flowId,
         createdAfter,
@@ -284,15 +295,14 @@ export const RunsTable = () => {
               >
                 <Archive className="size-4 mr-1" />
                 {selectedRows.length > 0
-                  ? `${t('Archive')} ${
-                      !isDisabled
-                        ? selectedAll
-                          ? excludedRows.size > 0
-                            ? `${t('all except')} ${excludedRows.size}`
-                            : t('all')
-                          : `(${selectedRows.length})`
-                        : ''
-                    }`
+                  ? `${t('Archive')} ${!isDisabled
+                    ? selectedAll
+                      ? excludedRows.size > 0
+                        ? `${t('all except')} ${excludedRows.size}`
+                        : t('all')
+                      : `(${selectedRows.length})`
+                    : ''
+                  }`
                   : t('Archive')}
               </Button>
             </div>
@@ -334,13 +344,12 @@ export const RunsTable = () => {
                   >
                     <X className="h-3 w-4 mr-1" />
                     {selectedRows.length > 0
-                      ? `${t('Cancel')} ${
-                          selectedAll
-                            ? excludedRows.size > 0
-                              ? `${t('all except')} ${excludedRows.size}`
-                              : t('all')
-                            : `(${selectedRows.length})`
-                        }`
+                      ? `${t('Cancel')} ${selectedAll
+                        ? excludedRows.size > 0
+                          ? `${t('all except')} ${excludedRows.size}`
+                          : t('all')
+                        : `(${selectedRows.length})`
+                      }`
                       : t('Cancel')}
                   </Button>
                 </MessageTooltip>
@@ -371,15 +380,14 @@ export const RunsTable = () => {
                     >
                       <RotateCw className="size-4 mr-1" />
                       {selectedRows.length > 0
-                        ? `${t('Retry')} ${
-                            !isDisabled
-                              ? selectedAll
-                                ? excludedRows.size > 0
-                                  ? `${t('all except')} ${excludedRows.size}`
-                                  : t('all')
-                                : `(${selectedRows.length})`
-                              : ''
-                          }`
+                        ? `${t('Retry')} ${!isDisabled
+                          ? selectedAll
+                            ? excludedRows.size > 0
+                              ? `${t('all except')} ${excludedRows.size}`
+                              : t('all')
+                            : `(${selectedRows.length})`
+                          : ''
+                        }`
                         : t('Retry')}
                       <ChevronDown className="h-3 w-4 ml-1" />
                     </Button>
@@ -473,19 +481,19 @@ export const RunsTable = () => {
   const customFilters =
     retriedRunsInQueryParams.length > 0
       ? [
-          <Button
-            key="retried-runs-filter"
-            variant="outline"
-            onClick={() => {
-              navigate(authenticationSession.appendProjectRoutePrefix(`/runs`));
-            }}
-          >
-            <div className="flex flex-row gap-2 items-center">
-              {t('Viewing retried runs')} ({retriedRunsInQueryParams.length}){' '}
-              <X className="size-4" />
-            </div>
-          </Button>,
-        ]
+        <Button
+          key="retried-runs-filter"
+          variant="outline"
+          onClick={() => {
+            navigate(authenticationSession.appendProjectRoutePrefix(`/runs`));
+          }}
+        >
+          <div className="flex flex-row gap-2 items-center">
+            {t('Viewing retried runs')} ({retriedRunsInQueryParams.length}){' '}
+            <X className="size-4" />
+          </div>
+        </Button>,
+      ]
       : [];
 
   return (

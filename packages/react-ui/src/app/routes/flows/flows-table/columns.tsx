@@ -17,124 +17,137 @@ type FlowsTableColumnsProps = {
   refetch: () => void;
   refresh: number;
   setRefresh: Dispatch<SetStateAction<number>>;
+  projectMap: Record<string, string>;
 };
 
 export const flowsTableColumns = ({
   refetch,
   refresh,
   setRefresh,
+  projectMap,
 }: FlowsTableColumnsProps): (ColumnDef<RowDataWithActions<PopulatedFlow>> & {
   accessorKey: string;
 })[] => [
-  {
-    accessorKey: 'name',
-    size: 200,
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title={t('Name')} icon={Tag} />
-    ),
-    cell: ({ row }) => {
-      const displayName = row.original.version.displayName;
-      return <TruncatedColumnTextValue value={displayName} />;
+    {
+      accessorKey: 'name',
+      size: 200,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title={t('Name')} icon={Tag} />
+      ),
+      cell: ({ row }) => {
+        const displayName = row.original.version.displayName;
+        return <TruncatedColumnTextValue value={displayName} />;
+      },
     },
-  },
-  {
-    accessorKey: 'steps',
-    size: 150,
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title={t('Steps')} icon={Blocks} />
-    ),
-    cell: ({ row }) => {
-      return (
-        <PieceIconList
-          trigger={row.original.version.trigger}
-          maxNumberOfIconsToShow={2}
+
+    {
+      accessorKey: 'steps',
+      size: 150,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title={t('Steps')} icon={Blocks} />
+      ),
+      cell: ({ row }) => {
+        return (
+          <PieceIconList
+            trigger={row.original.version.trigger}
+            maxNumberOfIconsToShow={2}
+          />
+        );
+      },
+    },
+    {
+      accessorKey: 'updated',
+      header: ({ column }) => (
+        <DataTableColumnHeader
+          column={column}
+          title={t('Last modified')}
+          icon={Clock}
         />
-      );
+      ),
+      cell: ({ row }) => {
+        const updated = row.original.updated;
+        return (
+          <FormattedDate
+            date={new Date(updated)}
+            className="text-left font-medium"
+          />
+        );
+      },
     },
-  },
-  {
-    accessorKey: 'updated',
-    header: ({ column }) => (
-      <DataTableColumnHeader
-        column={column}
-        title={t('Last modified')}
-        icon={Clock}
-      />
-    ),
-    cell: ({ row }) => {
-      const updated = row.original.updated;
-      return (
-        <FormattedDate
-          date={new Date(updated)}
-          className="text-left font-medium"
+    {
+      accessorKey: 'projectId',
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title={t('Project')} icon={Tag} />
+      ),
+      cell: ({ row }) => {
+        const projectName = projectMap[row.original.projectId] || t('Unknown Project');
+        return <TruncatedColumnTextValue value={projectName} />;
+      },
+    },
+    {
+      accessorKey: 'status',
+      header: ({ column }) => (
+        <DataTableColumnHeader
+          column={column}
+          title={t('Status')}
+          icon={ToggleLeft}
         />
-      );
-    },
-  },
-  {
-    accessorKey: 'status',
-    header: ({ column }) => (
-      <DataTableColumnHeader
-        column={column}
-        title={t('Status')}
-        icon={ToggleLeft}
-      />
-    ),
-    cell: ({ row }) => {
-      return (
-        <div
-          className="flex items-center space-x-2"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <FlowStatusToggle flow={row.original}></FlowStatusToggle>
-        </div>
-      );
-    },
-  },
-  {
-    accessorKey: 'actions',
-    header: ({ column }) => <DataTableColumnHeader column={column} title="" />,
-    cell: ({ row }) => {
-      const flow = row.original;
-      return (
-        <div onClick={(e) => e.stopPropagation()}>
-          <FlowActionMenu
-            insideBuilder={false}
-            onVersionsListClick={null}
-            flow={flow}
-            readonly={false}
-            flowVersion={flow.version}
-            onRename={() => {
-              setRefresh(refresh + 1);
-              refetch();
-            }}
-            onMoveTo={() => {
-              setRefresh(refresh + 1);
-              refetch();
-            }}
-            onDuplicate={() => {
-              setRefresh(refresh + 1);
-              refetch();
-            }}
-            onDelete={() => {
-              setRefresh(refresh + 1);
-              refetch();
-            }}
-            onOwnerChange={() => {
-              setRefresh(refresh + 1);
-              refetch();
-            }}
+      ),
+      cell: ({ row }) => {
+        return (
+          <div
+            className="flex items-center space-x-2"
+            onClick={(e) => e.stopPropagation()}
           >
-            <Button variant="ghost" size="icon" className="mr-8">
-              <EllipsisVertical className="h-4 w-4" />
-            </Button>
-          </FlowActionMenu>
-        </div>
-      );
+            <FlowStatusToggle flow={row.original}></FlowStatusToggle>
+          </div>
+        );
+      },
     },
-  },
-  {
-    accessorKey: 'connectionExternalId',
-    enableHiding: true,
-  },
-];
+    {
+      accessorKey: 'actions',
+      header: ({ column }) => <DataTableColumnHeader column={column} title="" />,
+      cell: ({ row }) => {
+        const flow = row.original;
+        return (
+          <div onClick={(e) => e.stopPropagation()}>
+            <FlowActionMenu
+              insideBuilder={false}
+              onVersionsListClick={null}
+              flow={flow}
+              readonly={false}
+              flowVersion={flow.version}
+              onRename={() => {
+                setRefresh(refresh + 1);
+                refetch();
+              }}
+              onMoveTo={() => {
+                setRefresh(refresh + 1);
+                refetch();
+              }}
+              onDuplicate={() => {
+                setRefresh(refresh + 1);
+                refetch();
+              }}
+              onDelete={() => {
+                setRefresh(refresh + 1);
+                refetch();
+              }}
+              onOwnerChange={() => {
+                setRefresh(refresh + 1);
+                refetch();
+              }}
+            >
+              <Button variant="ghost" size="icon" className="mr-8">
+                <EllipsisVertical className="h-4 w-4" />
+              </Button>
+            </FlowActionMenu>
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: 'connectionExternalId',
+      enableHiding: true,
+    },
+  ];

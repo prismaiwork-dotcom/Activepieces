@@ -6,7 +6,7 @@ import {
   Trash,
   Puzzle,
   Tag,
-  Hash,
+
   GitBranch,
 } from 'lucide-react';
 import { useMemo } from 'react';
@@ -65,19 +65,7 @@ const columns: ColumnDef<RowDataWithActions<PieceMetadataModelSummary>>[] = [
       return <div className="text-left">{row.original.displayName}</div>;
     },
   },
-  {
-    accessorKey: 'packageName',
-    header: ({ column }) => (
-      <DataTableColumnHeader
-        column={column}
-        title={t('Package Name')}
-        icon={Hash}
-      />
-    ),
-    cell: ({ row }) => {
-      return <div className="text-left">{row.original.name}</div>;
-    },
-  },
+
   {
     accessorKey: 'version',
     header: ({ column }) => (

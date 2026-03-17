@@ -12,29 +12,29 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     apt-get update && \
     apt-get install -y --no-install-recommends \
-        openssh-client \
-        python3 \
-        g++ \
-        build-essential \
-        git \
-        poppler-utils \
-        poppler-data \
-        procps \
-        locales \
-        locales-all \
-        unzip \
-        curl \
-        ca-certificates \
-        libcap-dev && \
+    openssh-client \
+    python3 \
+    g++ \
+    build-essential \
+    git \
+    poppler-utils \
+    poppler-data \
+    procps \
+    locales \
+    locales-all \
+    unzip \
+    curl \
+    ca-certificates \
+    libcap-dev && \
     yarn config set python /usr/bin/python3
 
 RUN export ARCH=$(uname -m) && \
     if [ "$ARCH" = "x86_64" ]; then \
-      curl -fSL https://github.com/oven-sh/bun/releases/download/bun-v1.3.1/bun-linux-x64-baseline.zip -o bun.zip; \
+    curl -fSL https://github.com/oven-sh/bun/releases/download/bun-v1.3.1/bun-linux-x64-baseline.zip -o bun.zip; \
     elif [ "$ARCH" = "aarch64" ]; then \
-      curl -fSL https://github.com/oven-sh/bun/releases/download/bun-v1.3.1/bun-linux-aarch64.zip -o bun.zip; \
+    curl -fSL https://github.com/oven-sh/bun/releases/download/bun-v1.3.1/bun-linux-aarch64.zip -o bun.zip; \
     fi
-    
+
 RUN unzip bun.zip \
     && mv bun-*/bun /usr/local/bin/bun \
     && chmod +x /usr/local/bin/bun \
@@ -67,6 +67,7 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
     bun install --frozen-lockfile
 
 # Copy source code after dependency installation
+ARG CACHEBUST=1
 COPY . .
 
 # Build both projects (already has NX_NO_CLOUD from base stage)

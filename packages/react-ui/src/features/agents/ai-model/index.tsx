@@ -29,7 +29,7 @@ type AIModelSelectorProps = {
 
 const ACTIVEPIECES_PROVIDER_CONFIG = {
   provider: AIProviderName.ACTIVEPIECES,
-  name: 'Activepieces',
+  name: 'Prism',
   markdown: '',
   logoUrl: 'https://cdn.activepieces.com/pieces/activepieces.png',
 };
@@ -245,8 +245,8 @@ export function AIModelSelector({
                   {!selectedProvider
                     ? t('Select provider first')
                     : models.length === 0
-                    ? t('No models')
-                    : t('Select model')}
+                      ? t('No models')
+                      : t('Select model')}
                 </span>
               )}
               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />

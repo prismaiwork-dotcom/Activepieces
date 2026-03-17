@@ -5,13 +5,13 @@ const fs = require('fs');
 
 // Check Node.js version
 const nodeVersion = execSync('node --version').toString().trim();
-const requiredVersions = ['v18','v20'];
+const requiredVersions = ['v18', 'v20', 'v22'];
 
 // Check operating system
 const os = process.platform;
 console.log(`Running on ${os} operating system.`)
 
-if (requiredVersions.some(version=>nodeVersion.startsWith(version))) {
+if (requiredVersions.some(version => nodeVersion.startsWith(version))) {
   console.log(`Node.js version is compatible ${nodeVersion}.`);
 } else {
   console.log(`Node.js version is not compatible. Required version: ${requiredVersions.toString()}`);
